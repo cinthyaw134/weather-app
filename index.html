@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Weather App</title>
+
+    <!-- BIAR RESPONSIVE DI HP -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <h1>🌤️ Weather App</h1>
+
+      <!-- SEARCH -->
+      <div class="search">
+        <input
+          type="text"
+          id="cityInput"
+          placeholder="Masukkan nama kota"
+          autocomplete="off"
+        />
+        <button onclick="getWeather()">Cari</button>
+      </div>
+
+      <!-- WEATHER RESULT -->
+      <div class="weather-card" id="weatherCard">
+    </div>
+
+    <!-- JS -->
+    <script src="script.js"></script>
+  </body>
+</html>
