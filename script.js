@@ -2,34 +2,44 @@ const apiKey = "2f6bd57be5c6fe67a9534e725f0d5484";
 
 const cityInput = document.getElementById("cityInput");
 const searchBtn = document.getElementById("searchBtn");
-const themeBtn = document.getElementById("themeBtn");
 const unitBtn = document.getElementById("unitBtn");
+const themeBtn = document.getElementById("themeBtn");
 const loading = document.getElementById("loading");
 const errorMessage = document.getElementById("errorMessage");
 
-let currentUnit = "metric";
-let lastWeatherData = null;
+let unit = localStorage.getItem("weatherUnit") || "metric";
+let lastCity = localStorage.getItem("weatherCity") || "";
 
-const weatherEmoji = {
-  Clear: "☀️",
-  Clouds: "🌤️",
-  Rain: "🌧️",
-  Drizzle: "🌦️",
-  Thunderstorm: "⛈️",
-  Snow: "❄️",
-  Mist: "🌫️",
-  Smoke: "🌫️",
-  Haze: "🌫️",
-  Dust: "🌫️",
-  Fog: "🌫️",
-  Sand: "🌫️",
-  Ash: "🌋",
-  Squall: "💨",
-  Tornado: "🌪️"
+const aqiInfo = {
+  1: { label: "Baik", className: "good" },
+  2: { label: "Cukup Baik", className: "fair" },
+  3: { label: "Sedang", className: "moderate" },
+  4: { label: "Kurang Baik", className: "poor" },
+  5: { label: "Sangat Buruk", className: "very-poor" }
 };
 
-function setLoading(active) {
-  loading.classList.toggle("active", active);
+const weatherDescriptions = {
+  "clear sky": "Langit cerah",
+  "few clouds": "Awan sedikit",
+  "scattered clouds": "Awan tersebar",
+  "broken clouds": "Awan pecah",
+  "overcast clouds": "Berawan",
+  "light rain": "Hujan ringan",
+  "moderate rain": "Hujan sedang",
+  "heavy intensity rain": "Hujan lebat",
+  "very heavy rain": "Hujan sangat lebat",
+  "thunderstorm": "Badai petir",
+  "mist": "Kabut",
+  "fog": "Kabut",
+  "haze": "Kabut asap",
+  "drizzle": "Gerimis",
+  "light intensity drizzle": "Gerimis ringan"
+};
+
+function showLoading(show) {
+  loading.classList.toggle("active", show);
+  searchBtn.disabled = show;
+  searchBtn.textContent = show ? "..." : "Cari";
 }
 
 function showError(message) {
@@ -41,102 +51,118 @@ function hideError() {
   errorMessage.classList.remove("active");
 }
 
-function formatTime(timestamp) {
-  return new Date(timestamp * 1000).toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit"
-  }) + " WIB";
+function updateUnitButton() {
+  unitBtn.innerHTML = `${unit === "metric" ? "°C" : "°F"} <span>⌄</span>`;
 }
 
-function formatDay(timestamp) {
-  return new Date(timestamp * 1000).toLocaleDateString("id-ID", {
-    weekday: "short"
+function temperature(value) {
+  return `${Math.round(value)}°${unit === "metric" ? "C" : "F"}`;
+}
+
+function windSpeed(value) {
+  if (unit === "metric") return `${Math.round(value * 3.6)} km/jam`;
+  return `${Math.round(value)} mph`;
+}
+
+function weatherIcon(code, alt = "Cuaca") {
+  return `https://openweathermap.org/img/wn/${code}@2x.png`;
+}
+
+function description(text) {
+  const key = text.toLowerCase();
+  return weatherDescriptions[key] || text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function formatLocalTime(unixSeconds, timezoneOffset) {
+  const local = new Date((unixSeconds + timezoneOffset) * 1000);
+  return local.toLocaleTimeString("id-ID", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }) + " WIB";
+}
+
+function formatForecastDay(dateString, index) {
+  if (index === 0) return "Hari Ini";
+  return new Date(`${dateString}T12:00:00`).toLocaleDateString("id-ID", { weekday: "short" });
+}
+
+function selectDailyForecast(list) {
+  const groups = {};
+  list.forEach(item => {
+    const date = item.dt_txt.split(" ")[0];
+    if (!groups[date]) groups[date] = [];
+    groups[date].push(item);
+  });
+
+  return Object.entries(groups).slice(0, 5).map(([date, items]) => {
+    const midday = items.reduce((best, item) => {
+      const hour = Number(item.dt_txt.slice(11, 13));
+      const bestHour = Number(best.dt_txt.slice(11, 13));
+      return Math.abs(hour - 12) < Math.abs(bestHour - 12) ? item : best;
+    }, items[0]);
+
+    return {
+      date,
+      item: midday,
+      min: Math.min(...items.map(x => x.main.temp_min)),
+      max: Math.max(...items.map(x => x.main.temp_max))
+    };
   });
 }
 
-function formatDescription(text) {
-  return text
-    ? text.charAt(0).toUpperCase() + text.slice(1)
-    : "-";
-}
-
-function getWindSpeed(speed) {
-  return currentUnit === "metric"
-    ? `${Math.round(speed * 3.6)} km/jam`
-    : `${Math.round(speed)} mph`;
-}
-
-function getTemp(temp) {
-  return `${Math.round(temp)}°C`;
-}
-
-function getAirQuality() {
-  return "Baik";
-}
-
 function renderCurrent(data) {
-  lastWeatherData = data;
-
   const weather = data.weather[0];
   const main = data.main;
 
   document.getElementById("cityName").textContent = `Cuaca di ${data.name}`;
   document.getElementById("countryName").textContent = data.sys.country || "Indonesia";
-  document.getElementById("temperature").innerHTML = `${Math.round(main.temp)}<span>°C</span>`;
-  document.getElementById("description").textContent = formatDescription(weather.description);
-  document.getElementById("feelsLike").textContent = `Terasa seperti ${Math.round(main.feels_like)}°C`;
-  document.getElementById("weatherIcon").textContent = weatherEmoji[weather.main] || "🌤️";
+  document.getElementById("temperature").innerHTML = `${Math.round(main.temp)}<span>°${unit === "metric" ? "C" : "F"}</span>`;
+  document.getElementById("description").textContent = description(weather.description);
+  document.getElementById("feelsLike").textContent = `Terasa seperti ${temperature(main.feels_like)}`;
+
+  const icon = document.getElementById("weatherIcon");
+  icon.src = weatherIcon(weather.icon);
+  icon.alt = description(weather.description);
 
   document.getElementById("humidityMini").textContent = `${main.humidity}%`;
-  document.getElementById("detailTemp").textContent = `${Math.round(main.temp)}°C`;
+  document.getElementById("detailTemp").textContent = temperature(main.temp);
   document.getElementById("detailHumidity").textContent = `${main.humidity}%`;
-  document.getElementById("wind").textContent = getWindSpeed(data.wind.speed);
-  document.getElementById("visibility").textContent =
-    data.visibility ? `${(data.visibility / 1000).toFixed(1)} km` : "-";
+  document.getElementById("wind").textContent = windSpeed(data.wind.speed);
+  document.getElementById("visibility").textContent = data.visibility ? `${(data.visibility / 1000).toFixed(1)} km` : "--";
   document.getElementById("pressure").textContent = `${main.pressure} hPa`;
-  document.getElementById("airQuality").textContent = getAirQuality();
-  document.getElementById("updatedAt").textContent = formatTime(data.dt);
+  document.getElementById("updatedAt").textContent = formatLocalTime(data.dt, data.timezone || 0);
 
   document.title = `Weather App - ${data.name}`;
 }
 
+function renderAQI(aqi) {
+  const info = aqiInfo[aqi] || { label: "Tidak diketahui", className: "unknown" };
+  const el = document.getElementById("airQuality");
+  el.textContent = info.label;
+  el.className = info.className;
+}
+
 function renderForecast(data) {
   const forecast = document.getElementById("forecast");
-  const grouped = {};
+  const days = selectDailyForecast(data.list);
 
-  data.list.forEach(item => {
-    const date = item.dt_txt.split(" ")[0];
-    if (!grouped[date]) grouped[date] = [];
-    grouped[date].push(item);
-  });
-
-  const days = Object.values(grouped).slice(0, 5);
-
-  forecast.innerHTML = days.map((items, index) => {
-    const best = items.reduce((closest, item) => {
-      const hour = new Date(item.dt * 1000).getHours();
-      const closestHour = new Date(closest.dt * 1000).getHours();
-      return Math.abs(hour - 12) < Math.abs(closestHour - 12) ? item : closest;
-    }, items[0]);
-
-    const weather = best.weather[0];
-    const min = Math.min(...items.map(x => x.main.temp_min));
-    const max = Math.max(...items.map(x => x.main.temp_max));
-
+  forecast.innerHTML = days.map((day, index) => {
+    const weather = day.item.weather[0];
     return `
       <article class="day">
-        <div class="day-name">${index === 0 ? "Hari Ini" : formatDay(best.dt)}</div>
-        <div class="day-icon">${weatherEmoji[weather.main] || "🌤️"}</div>
-        <div class="day-desc">${formatDescription(weather.description)}</div>
-        <div class="day-temp">${Math.round(max)}° <span>/ ${Math.round(min)}°</span></div>
+        <div class="day-name">${formatForecastDay(day.date, index)}</div>
+        <img class="day-icon" src="${weatherIcon(weather.icon)}" alt="${description(weather.description)}">
+        <div class="day-desc">${description(weather.description)}</div>
+        <div class="day-temp">${Math.round(day.max)}° <span>/ ${Math.round(day.min)}°</span></div>
       </article>
     `;
   }).join("");
 }
 
-async function getWeather() {
-  const city = cityInput.value.trim();
+async function fetchJson(url, errorText) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(errorText);
+  return response.json();
+}
 
+async function getWeather(city = cityInput.value.trim()) {
   if (!city) {
     showError("Masukkan nama kota terlebih dahulu.");
     cityInput.focus();
@@ -144,78 +170,75 @@ async function getWeather() {
   }
 
   hideError();
-  setLoading(true);
-  searchBtn.disabled = true;
-  searchBtn.textContent = "...";
+  showLoading(true);
 
   try {
     const currentUrl =
       `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}` +
-      `&units=${currentUnit}&lang=id&appid=${apiKey}`;
+      `&units=${unit}&lang=id&appid=${apiKey}`;
 
-    const currentResponse = await fetch(currentUrl);
-
-    if (!currentResponse.ok) {
-      throw new Error("Kota tidak ditemukan. Coba periksa ejaan nama kotanya.");
-    }
-
-    const currentData = await currentResponse.json();
+    const current = await fetchJson(currentUrl, "Kota tidak ditemukan. Periksa ejaan nama kota.");
+    renderCurrent(current);
 
     const forecastUrl =
       `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}` +
-      `&units=${currentUnit}&lang=id&appid=${apiKey}`;
+      `&units=${unit}&lang=id&appid=${apiKey}`;
 
-    const forecastResponse = await fetch(forecastUrl);
+    const forecast = await fetchJson(forecastUrl, "Prakiraan cuaca gagal dimuat.");
+    renderForecast(forecast);
 
-    if (!forecastResponse.ok) {
-      throw new Error("Data prakiraan cuaca gagal diambil.");
+    const aqiUrl =
+      `https://api.openweathermap.org/data/2.5/air_pollution?lat=${current.coord.lat}` +
+      `&lon=${current.coord.lon}&appid=${apiKey}`;
+
+    try {
+      const pollution = await fetchJson(aqiUrl, "AQI tidak tersedia.");
+      renderAQI(pollution.list?.[0]?.main?.aqi);
+    } catch (aqiError) {
+      console.warn("AQI gagal dimuat:", aqiError);
+      renderAQI(null);
     }
 
-    const forecastData = await forecastResponse.json();
-
-    renderCurrent(currentData);
-    renderForecast(forecastData);
-
+    localStorage.setItem("weatherCity", city);
   } catch (error) {
     console.error(error);
     showError(error.message || "Terjadi kesalahan saat mengambil data cuaca.");
   } finally {
-    setLoading(false);
-    searchBtn.disabled = false;
-    searchBtn.textContent = "Cari";
+    showLoading(false);
   }
+}
+
+function toggleUnit() {
+  unit = unit === "metric" ? "imperial" : "metric";
+  localStorage.setItem("weatherUnit", unit);
+  updateUnitButton();
+  if (lastCity) getWeather(lastCity);
 }
 
 function toggleTheme() {
   document.body.classList.toggle("dark");
-  const isDark = document.body.classList.contains("dark");
-  themeBtn.textContent = isDark ? "☀" : "☾";
-  localStorage.setItem("weatherTheme", isDark ? "dark" : "light");
+  const dark = document.body.classList.contains("dark");
+  themeBtn.textContent = dark ? "☀" : "☾";
+  localStorage.setItem("weatherTheme", dark ? "dark" : "light");
 }
 
 function loadTheme() {
-  const savedTheme = localStorage.getItem("weatherTheme");
-  if (savedTheme === "dark") {
+  if (localStorage.getItem("weatherTheme") === "dark") {
     document.body.classList.add("dark");
     themeBtn.textContent = "☀";
   }
 }
 
-function toggleUnit() {
-  currentUnit = currentUnit === "metric" ? "imperial" : "metric";
-  unitBtn.innerHTML = currentUnit === "metric" ? "°C <span>⌄</span>" : "°F <span>⌄</span>";
-
-  if (lastWeatherData) {
-    getWeather();
-  }
-}
-
-searchBtn.addEventListener("click", getWeather);
-themeBtn.addEventListener("click", toggleTheme);
-unitBtn.addEventListener("click", toggleUnit);
-
-cityInput.addEventListener("keydown", event => {
-  if (event.key === "Enter") getWeather();
+searchBtn.addEventListener("click", () => getWeather());
+cityInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") getWeather();
 });
+unitBtn.addEventListener("click", toggleUnit);
+themeBtn.addEventListener("click", toggleTheme);
 
+updateUnitButton();
 loadTheme();
+if (lastCity) {
+  cityInput.value = lastCity;
+  getWeather(lastCity);
+}

@@ -1,25 +1,22 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#eaf5ff" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#dff4ff">
   <title>Weather App</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
   <main class="app-shell">
-
     <header class="topbar">
       <div class="brand">
-        <div class="brand-icon">☁️</div>
+        <div class="brand-icon">🌤️</div>
         <span>Weather App</span>
       </div>
-
       <div class="top-actions">
         <button class="unit-btn" id="unitBtn" type="button">°C <span>⌄</span></button>
         <button class="theme-btn" id="themeBtn" type="button" aria-label="Ubah tema">☾</button>
@@ -27,34 +24,28 @@
     </header>
 
     <section class="content">
-
       <div class="search-row">
         <div class="search-box">
           <span class="search-icon">⌕</span>
-          <input
-            type="text"
-            id="cityInput"
-            placeholder="Masukkan nama kota..."
-            autocomplete="off"
-          />
+          <input id="cityInput" type="text" placeholder="Masukkan nama kota..." autocomplete="off">
           <button id="searchBtn" type="button">Cari</button>
         </div>
       </div>
 
-      <section class="hero-card" id="heroCard">
+      <section class="hero-card">
         <div class="hero-info">
           <p class="greeting">Selamat datang 👋</p>
           <p class="weather-label">Cuaca saat ini</p>
-          <h1 id="cityName">Cari kota untuk melihat cuaca</h1>
-          <p class="country" id="countryName">Indonesia</p>
+          <h1 id="cityName">Cari kota</h1>
+          <p class="country" id="countryName">Masukkan nama kota untuk melihat cuaca</p>
 
           <div class="current-weather">
             <div class="temperature" id="temperature">--<span>°C</span></div>
             <div class="condition">
-              <div class="weather-icon" id="weatherIcon">☀️</div>
+              <div class="weather-icon-wrap"><img id="weatherIcon" src="" alt="Ikon cuaca"></div>
               <div>
                 <strong id="description">Belum ada data</strong>
-                <span id="feelsLike">Terasa seperti --°C</span>
+                <span id="feelsLike">Terasa seperti --</span>
               </div>
             </div>
           </div>
@@ -62,17 +53,11 @@
           <div class="mini-stats">
             <div class="mini-stat">
               <span>🍃</span>
-              <div>
-                <small>Kualitas Udara</small>
-                <b id="airQuality">-</b>
-              </div>
+              <div><small>Kualitas Udara</small><b id="airQuality">--</b></div>
             </div>
             <div class="mini-stat">
               <span>💧</span>
-              <div>
-                <small>Kelembapan</small>
-                <b id="humidityMini">--%</b>
-              </div>
+              <div><small>Kelembapan</small><b id="humidityMini">--%</b></div>
             </div>
           </div>
         </div>
@@ -87,49 +72,32 @@
         </div>
 
         <aside class="details-panel">
-          <div class="detail">
-            <span class="detail-icon">🌡️</span>
-            <div><small>Suhu</small><b id="detailTemp">--°C</b></div>
-          </div>
-          <div class="detail">
-            <span class="detail-icon">💧</span>
-            <div><small>Kelembapan</small><b id="detailHumidity">--%</b></div>
-          </div>
-          <div class="detail">
-            <span class="detail-icon">💨</span>
-            <div><small>Kecepatan Angin</small><b id="wind">-- km/jam</b></div>
-          </div>
-          <div class="detail">
-            <span class="detail-icon">◉</span>
-            <div><small>Jarak Pandang</small><b id="visibility">-- km</b></div>
-          </div>
-          <div class="detail">
-            <span class="detail-icon">◌</span>
-            <div><small>Tekanan Udara</small><b id="pressure">-- hPa</b></div>
-          </div>
+          <div class="detail"><span class="detail-icon">🌡️</span><div><small>Suhu</small><b id="detailTemp">--</b></div></div>
+          <div class="detail"><span class="detail-icon">💧</span><div><small>Kelembapan</small><b id="detailHumidity">--%</b></div></div>
+          <div class="detail"><span class="detail-icon">💨</span><div><small>Kecepatan Angin</small><b id="wind">--</b></div></div>
+          <div class="detail"><span class="detail-icon">◉</span><div><small>Jarak Pandang</small><b id="visibility">--</b></div></div>
+          <div class="detail"><span class="detail-icon">◌</span><div><small>Tekanan Udara</small><b id="pressure">-- hPa</b></div></div>
           <div class="updated">↻ Update terakhir: <span id="updatedAt">--</span></div>
         </aside>
       </section>
 
       <section class="forecast-section">
         <div class="section-heading">
-          <h2>Prakiraan 5 Hari</h2>
-          <span>Perkiraan cuaca harian</span>
+          <div>
+            <h2>Prakiraan 5 Hari</h2>
+            <span>Perkiraan cuaca harian</span>
+          </div>
+          <div class="forecast-note">Data diperbarui otomatis dari OpenWeather</div>
         </div>
         <div class="forecast" id="forecast">
-          <div class="empty-forecast">Data prakiraan akan muncul setelah kota dicari.</div>
+          <div class="empty-forecast">Prakiraan akan muncul setelah kamu mencari kota.</div>
         </div>
       </section>
 
+      <div class="loading" id="loading"><div class="spinner"></div><span>Mengambil data cuaca...</span></div>
       <div class="error-message" id="errorMessage"></div>
-      <div class="loading" id="loading">
-        <div class="spinner"></div>
-        <span>Mengambil data cuaca...</span>
-      </div>
-
     </section>
   </main>
-
   <script src="script.js"></script>
 </body>
 </html>
